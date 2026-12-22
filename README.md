@@ -79,6 +79,10 @@ src/
 
 The demos were written for this site and are not code from my previous employers. The cockpit instruments are original drawings. This project is not affiliated with Garmin or Microsoft.
 
+## Credits
+
+The race cars use the 3D model ["F1 2022 concept car"](https://sketchfab.com/3d-models/f1-2022-concept-car-47bd9f66d55141958e09b7c75edfdab4) by [The 3D Dude](https://sketchfab.com/The_3D_Dude), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was simplified and repainted for this site. The paint is an original design and is not affiliated with any racing team.
+
 ## Contact
 
 Talha Atif, software engineer in C++ and real-time systems. The contact section is at the [end of the site](https://talha-atif.github.io/#contact), or find me on [LinkedIn](https://linkedin.com/in/talhaatif).

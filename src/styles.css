@@ -152,3 +152,4 @@ dd { margin-bottom: 0.75rem; }
   html { scroll-behavior: auto; }
   * { transition-duration: 0.01ms !important; animation: none !important; }
 }
+.credit { margin-top: 1.1rem; font-size: 0.8rem; } /* CARS */

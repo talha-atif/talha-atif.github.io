@@ -6,6 +6,7 @@ import { Cables } from './Cable'
 import { CameraRig } from './CameraRig'
 import { Arcade, Cockpit, CyberRange, FaultFinder, HeatMapUnit, InputStick, PathBoard } from './instruments'
 import { cssColor, setMaterials } from './parts'
+import { Cars } from './Cars' // CARS
 import { woodTexture } from './wood'
 import { progress } from '../loading'
 import { useUI } from '../ui'
@@ -167,6 +168,7 @@ export default function Scene({ onReady }: { onReady: () => void }) {
       <Arcade />
       <Cockpit />
       <Cables />
+      <Cars go={warm} />{/* CARS */}
     </Canvas>
   )
 }

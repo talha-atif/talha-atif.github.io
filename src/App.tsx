@@ -498,6 +498,7 @@ export function App() {
               <a href="https://github.com/talha-atif">GitHub</a>
               <a href="https://linkedin.com/in/talhaatif">LinkedIn</a>
             </p>
+            {three && <p className="credit">Race cars: <a href="https://sketchfab.com/3d-models/f1-2022-concept-car-47bd9f66d55141958e09b7c75edfdab4">model</a> by The 3D Dude, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified and repainted.</p>}{/* CARS */}
           </div>
         </section>
       </main>
