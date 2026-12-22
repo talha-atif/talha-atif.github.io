@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#c9d3c0" />
+    <meta name="description" content="Talha Atif, software engineer in C++ and real-time systems. A workbench of instruments that run on your cursor." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%232B1B2E'/%3E%3Cpath d='M5 19c5 0 5-9 10-9s5 12 12 8' fill='none' stroke='%23F2B705' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <title>Talha Atif, software engineer</title>
+    <!-- How the link looks when it is shared. These need the full address of the site. -->
+    <link rel="canonical" href="https://talha-atif.github.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://talha-atif.github.io/" />
+    <meta property="og:title" content="Talha Atif, software engineer" />
+    <meta property="og:description" content="C++, Qt and QML for safety-critical, real-time systems. A workbench of instruments you can use, break and repair." />
+    <meta property="og:image" content="https://talha-atif.github.io/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Light is the default. Runs before the first paint, so the page never flashes the wrong look.
+      var look = 'light'
+      try { look = localStorage.getItem('theme') || look } catch (e) {}
+      document.documentElement.dataset.look = look
+      document.documentElement.classList.add('loading')
+      if (look === 'dark') document.querySelector('meta[name=theme-color]').content = '#46544a'
+    </script>
+    <style>
+      /* The loading screen. Written here so it shows before anything else has been fetched. */
+      html { background: #c9d3c0 }
+      html[data-look='dark'] { background: #46544a }
+      html.loading { overflow: hidden }
+      #loading { --at: 0; position: fixed; inset: 0; z-index: 20; display: grid; align-content: center; justify-items: center; gap: 1.4rem; padding: 1.5rem; background: #c9d3c0; color: #2b1b2e; font: 400 1rem/1.5 B612, system-ui, sans-serif; visibility: hidden; opacity: 0; transition: opacity 400ms ease, visibility 0s 400ms }
+      html[data-look='dark'] #loading { background: #46544a; color: #eef2e4 }
+      html.loading #loading { visibility: visible; opacity: 1; transition: none }
+      #loading p { margin: 0 }
+      .load-name { font-weight: 700; font-size: 1.25rem }
+      .load-track, .load-line { width: min(38rem, 100%) }
+      .load-track { position: relative; height: 4.5rem; display: flex; justify-content: flex-end; align-items: center; overflow: hidden }
+      /* The cable is one long piece that slides in, so it stays smooth while the browser is busy. */
+      .load-cable { position: absolute; left: 0; right: 4.5rem; top: 50%; height: 12px; margin-top: -6px; background: #f2b705; border-radius: 6px; transform: translateX(calc((var(--at) * 0.94 - 1) * 100%)); transition: transform 700ms cubic-bezier(0.23, 1, 0.32, 1) }
+      .load-cable::before { content: ''; position: absolute; right: 0; top: -6px; width: 40px; height: 24px; border-radius: 5px; background: #2b1b2e }
+      .load-cable i { position: absolute; right: -14px; top: 0; width: 15px; height: 12px; border-radius: 0 3px 3px 0; background: #b9beb4 }
+      .load-socket { position: relative; width: 4.5rem; height: 4.5rem; border-radius: 8px; background: #7e9478; box-shadow: inset 0 -6px 0 #5f755b }
+      .load-socket::before { content: ''; position: absolute; left: 0; top: 50%; width: 16px; height: 30px; margin-top: -15px; border-radius: 0 4px 4px 0; background: #2b1b2e }
+      .load-socket i { position: absolute; right: 12px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: #5f755b; transition: background-color 120ms ease 120ms }
+      .plugged .load-cable { transform: translateX(0); transition-duration: 200ms }
+      .plugged .load-socket i { background: #f2b705 }
+      .load-line { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums }
+      .load-skip { font: inherit; font-size: 0.9375rem; color: inherit; background: none; border: 0; padding: 0.6rem; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; opacity: 0; animation: load-skip 300ms ease 2.5s forwards }
+      @keyframes load-skip { to { opacity: 1 } }
+      @media (prefers-reduced-motion: reduce) { .load-skip { opacity: 1 } }
+    </style>
+  </head>
+  <body>
+    <div id="loading">
+      <p class="load-name">Talha Atif</p>
+      <div class="load-track" role="progressbar" aria-label="Loading the bench" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="load-cable"><i></i></div>
+        <div class="load-socket"><i></i></div>
+      </div>
+      <p class="load-line"><span class="load-what">Fetching the bench</span><span class="load-number">0%</span></p>
+      <button type="button" class="load-skip">Start reading, the bench can follow</button>
+    </div>
+    <script>
+      // Opens the page. Also the safety net: whatever happens, nobody waits longer than 12 seconds.
+      window.openNow = function () {
+        document.documentElement.classList.remove('loading')
+        document.getElementById('root').inert = false
+      }
+      document.querySelector('.load-skip').onclick = window.openNow
+      setTimeout(window.openNow, 12000)
+    </script>
+    <div id="root"></div>
+    <script>if (document.documentElement.classList.contains('loading')) document.getElementById('root').inert = true</script>
+    <noscript><p style="padding: 2rem">Talha Atif, software engineer in C++ and real-time systems. This site needs JavaScript to run.</p></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

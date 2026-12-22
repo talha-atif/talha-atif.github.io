@@ -1,0 +1,8 @@
+node_modules
+dist
+*.log
+.env*
+
+# Local folders that are not part of the site
+Profile/
+Claude outputs/
