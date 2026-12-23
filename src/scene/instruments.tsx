@@ -8,6 +8,7 @@ import { bit } from '../demos/bit'
 import { fault } from '../demos/fault'
 import { GX, GY, board } from '../demos/path'
 import { BOXES, range } from '../demos/range'
+import { sound } from '../sound'
 import { signal } from '../signal'
 import { getUI, setStrongest, setUI, setWeakest, useUI } from '../ui'
 import { C, Case, Knob, Print, Screen, mat } from './parts'
@@ -104,7 +105,7 @@ export function HeatMapUnit() {
         <group
           position={[0, -0.68, 0]}
           {...overLever}
-          onClick={(e) => { if (onSheet(e)) return; e.stopPropagation(); setUI({ mode: mode === 'move' ? 'repaint' : 'move' }) }}
+          onClick={(e) => { if (onSheet(e)) return; e.stopPropagation(); sound.click(); setUI({ mode: mode === 'move' ? 'repaint' : 'move' }) }}
         >
           <Print text="Repaint" position={[0, 0.5, 0.012]} size={0.12} />
           <Print text="Move" position={[-0.02, -0.46, 0.012]} size={0.12} />

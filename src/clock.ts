@@ -1,3 +1,5 @@
+import { sound } from './sound'
+
 /**
  * The hour shown in the room. It is the visitor's own time, until someone turns the hands of the
  * clock on the wall. Five seconds after they let go, it goes back.
@@ -18,7 +20,11 @@ export const clock = {
 
   now: () => (clock.set === null ? real() : wrap(clock.set)),
   grab() { clock.held = true; clock.set ??= real() },
-  turn(hours: number) { clock.set = (clock.set ?? real()) + hours },
+  turn(hours: number) {
+    const before = clock.set ?? real()
+    clock.set = before + hours
+    if (Math.floor(clock.set * 4) !== Math.floor(before * 4)) sound.tick() // every quarter of an hour
+  },
   release() { clock.held = false; clock.letGo = performance.now() },
 
   /** Winds back to the real time, the short way around. */

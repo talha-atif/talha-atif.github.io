@@ -1,4 +1,4 @@
-import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
+import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -8,11 +8,14 @@ import { Arcade, Cockpit, CyberRange, FaultFinder, HeatMapUnit, InputStick, Path
 import { cssColor, setMaterials } from './parts'
 import { Cars } from './Cars' // CARS
 import { Room, sunlitWood } from './Room'
+import { Behind } from './Behind'
+import { Quality, SHARPNESS } from './Quality'
 import { Hobbies } from './Hobbies'
 import { Wall } from './Wall'
 import { view } from './pointer'
 import { woodTexture } from './wood'
 import { progress } from '../loading'
+import { clock } from '../clock'
 import { useUI } from '../ui'
 
 /**
@@ -77,14 +80,18 @@ function WarmUp({ onReady }: { onReady: () => void }) {
   return null
 }
 
-/** The light never moves, so shadows only need to follow the small moving parts: 20 times a second will do. */
+/**
+ * Shadows only need to follow the moving parts. Where the joystick, the cars or the sun move they are drawn
+ * 20 times a second, elsewhere 6 times: every redraw makes one frame slower than its neighbors.
+ */
 function Shadows() {
   const { gl } = useThree()
   const since = useRef(0)
   useEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true }, [gl])
   useFrame((_, dt) => {
     since.current += dt
-    if (since.current < 0.05) return
+    const lively = view.stop < 0.9 || view.stop > 9.1 || Math.abs(view.stop - 4) < 0.9 || clock.set !== null
+    if (since.current < (lively ? 0.05 : 0.16)) return
     since.current = 0
     gl.shadowMap.needsUpdate = true
   })
@@ -113,11 +120,11 @@ const LENGTH = 90, THICK = 0.6, DEPTH = 8.4
 function Bench({ color }: { color: string }) {
   const [top, edge] = useMemo(() => [woodTexture(LENGTH, DEPTH), woodTexture(LENGTH, THICK)], [])
   return (
-    <mesh position={[3, -THICK / 2, -0.2]} castShadow receiveShadow>
+    <mesh position={[3, -THICK / 2, -0.2]} castShadow receiveShadow renderOrder={2}>
       <boxGeometry args={[LENGTH, THICK, DEPTH]} />
       {/* Box sides in order: right, left, top, bottom, front, back. */}
       {[edge, edge, top, edge, edge, edge].map((map, i) => (
-        <meshStandardMaterial key={i} ref={sunlitWood} attach={`material-${i}`} color={color} map={map} roughness={0.8} />
+        <meshLambertMaterial key={i} ref={sunlitWood} attach={`material-${i}`} color={color} map={map} />
       ))}
     </mesh>
   )
@@ -128,7 +135,7 @@ export default function Scene({ onReady }: { onReady: () => void }) {
   const { dark } = useUI()
   setMaterials() // the scene is drawn again whenever the look changes
   const [ready, setReady] = useState(false)
-  const [dpr, setDpr] = useState(Math.min(1.75, window.devicePixelRatio))
+  const [step, setStep] = useState(0)
 
   // Labels are printed onto the instruments, so the typeface has to be there first.
   useEffect(() => {
@@ -139,7 +146,7 @@ export default function Scene({ onReady }: { onReady: () => void }) {
   return (
     <Canvas
       shadows="percentage"
-      dpr={dpr}
+      dpr={SHARPNESS[step]}
       camera={{ fov: 30, near: 1, far: 80 }}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping }}
@@ -148,11 +155,11 @@ export default function Scene({ onReady }: { onReady: () => void }) {
     >
       <WarmUp onReady={() => { setWarm(true); onReady() }} />
       <Shadows />
-      {/* Slow machine: draw fewer pixels. Judged only after loading, in at most two steps. */}
-      {warm && <PerformanceMonitor onDecline={() => setDpr((d) => (d > 1 ? 1 : 0.75))} />}
+      {warm && <Quality step={step} set={setStep} />}
       <CameraRig />
       <Lamp on={dark} />
       <Room />
+      <Behind />
       <Wall />
       <Hobbies />
       <Environment resolution={128} frames={1} environmentIntensity={dark ? 0.2 : 0.45}>

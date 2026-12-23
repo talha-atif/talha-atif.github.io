@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { heatmap } from '../heatmap'
 import { signal } from '../signal'
@@ -8,7 +8,7 @@ import { view } from './pointer'
 import { AT } from './layout'
 
 /** Position, look-at point, and how far to slide the picture down (as a share of the window). */
-type Pose = { p: number[]; t: number[]; s: number; wide?: boolean }
+type Pose = { p: number[]; t: number[]; s: number; wide?: boolean; shelf?: number; floor?: number }
 
 /** Looks at one instrument from a given side (dx), height above it (dy) and distance. */
 const at = (u: { x: number }, y: number, dx: number, dy: number, dist: number, s = 0): Pose =>
@@ -41,6 +41,31 @@ const TALL: Pose[] = [
   at(AT.cockpit, 1.5, -1.5, 1.4, 18, -0.2),
   { p: [AT.socket.x - 2, 4, 16.4], t: [AT.socket.x - 1, 1.75, 0.4], s: -0.2 },
 ]
+
+/** What has to be visible in the views of the whole bench: the joystick on the left; the last box and the shelf on the right. */
+const LEFT = new THREE.Vector3(-8.75, 0, 1), RIGHT = [new THREE.Vector3(22, 0.6, 0.65), new THREE.Vector3(24.5, 5.6, -4.1)], EDGE = 0.965
+const tan = Math.tan(THREE.MathUtils.degToRad(15)) // half of the camera's 30 degrees
+
+/** Moves a view of the whole bench sideways and back until both ends fit, whatever the window's shape. */
+function fit(pose: Pose, aspect: number): Pose {
+  const t = new THREE.Vector3(...pose.t), away = new THREE.Vector3(...pose.p).sub(t)
+  const ahead = away.clone().normalize().negate(), side = new THREE.Vector3().crossVectors(ahead, new THREE.Vector3(0, 1, 0)).normalize()
+  const v = new THREE.Vector3()
+  let far = away.length()
+  for (let i = 0; i < 20; i++) {
+    const across = (p: THREE.Vector3) => {
+      v.copy(p).sub(t).addScaledVector(ahead, far) // from the camera to the point
+      return v.dot(side) / (v.dot(ahead) * tan * aspect)
+    }
+    const l = across(LEFT), r = Math.max(...RIGHT.map(across))
+    t.x += ((l + r) / 2) * far * tan * aspect * 0.8
+    far *= 1 + ((r - l) / 2 / EDGE - 1) * 0.8
+  }
+  const p = t.clone().addScaledVector(ahead, -far), up = new THREE.Vector3().crossVectors(side, ahead)
+  /** How far down the window a point is, from 0 to 1. */
+  const down = (x: number, y: number, z: number) => { v.set(x, y, z).sub(p); return 0.5 - v.dot(up) / (v.dot(ahead) * tan) / 2 }
+  return { ...pose, p: p.toArray(), t: t.toArray(), shelf: down(-2, 5.2, -4.2), floor: down(7, -0.6, 4) }
+}
 
 /** Scroll position as a number: 0 is the first section, 1 the second, and so on. */
 function useScrollStop() {
@@ -84,6 +109,7 @@ export function CameraRig() {
   const now = useRef({ v: -1, x: 0.5, y: 0.5 })
   const { size } = useThree()
   const look = useRef(new THREE.Vector3())
+  const wide = useMemo(() => WIDE.map((p) => (p.wide ? fit(p, size.width / size.height) : p)), [size.width, size.height])
 
   useFrame(({ camera }, dt) => {
     const cam = camera as THREE.PerspectiveCamera
@@ -95,7 +121,7 @@ export function CameraRig() {
 
     const aspect = size.width / size.height
     const tall = aspect < 1 || size.width <= 760
-    const poses = tall ? TALL : WIDE
+    const poses = tall ? TALL : wide
     const i = Math.min(poses.length - 2, Math.floor(n.v))
     const f = THREE.MathUtils.smootherstep(n.v - i, 0, 1)
     const a = poses[i], b = poses[i + 1]
@@ -108,15 +134,18 @@ export function CameraRig() {
     // Beside a sheet, use the space to the right of it (sheet: 31rem plus the margin).
     const sheet = tall ? 0 : Math.min(0.7, (496 + Math.min(72, Math.max(20, size.width * 0.045))) / size.width)
     const beside = tall ? 0 : THREE.MathUtils.lerp(+!a.wide, +!b.wide, f)
-    const open = tall ? Math.max(1, 0.5 / aspect) : Math.max(1, 1.65 / aspect)
+    const open = tall ? Math.max(1, 0.5 / aspect) : 1
     const back = THREE.MathUtils.lerp(open, Math.max(1, 1.03 / (aspect * (1 - sheet))), beside)
     const slide = tall ? 0 : (sheet / 2) * beside
     cam.position.set(
       mix('p', 0) + (n.x - 0.5) * 0.7, mix('p', 1) - (n.y - 0.5) * 0.35, mix('p', 2) + up * (tall ? 9 : 6.5),
     ).sub(look.current).multiplyScalar(back).add(look.current)
     // On phones the opening text can be any length, so the bench starts right below it.
-    const from = tall && i === 0 ? words.current - 0.14 : a.s
-    cam.setViewOffset(size.width, size.height, -slide * size.width, -THREE.MathUtils.lerp(from, b.s, f) * size.height, size.width, size.height)
+    // On wide windows the shelf stays clear of the text, and the bench sits near the bottom.
+    const place = (pose: Pose, k: number) => (tall && k === 0 ? words.current - 0.14
+      : pose.wide ? Math.max(pose.s, 0.93 - pose.floor!, k === 0 ? words.current + 0.03 - pose.shelf! : 0) : pose.s)
+    const from = place(a, i), to = place(b, i + 1)
+    cam.setViewOffset(size.width, size.height, -slide * size.width, -THREE.MathUtils.lerp(from, to, f) * size.height, size.width, size.height)
     cam.lookAt(look.current)
   }, -1)
   return null

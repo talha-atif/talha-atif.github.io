@@ -192,7 +192,7 @@ export function Wall() {
   const top = SHELF + 0.07
   return (
     <>
-      <group position={tall ? [22.1, 3.72, WALL] : [14.7, 7.85, WALL]} scale={tall ? 0.56 : 1}>
+      <group position={tall ? [22.1, 3.72, WALL] : [15.6, 7.85, WALL]} scale={tall ? 0.56 : 1}>
         <Clock />
         <Print text="Turn the hands" color={dark ? '#ffffff' : C.ink} size={tall ? 0.36 : 0.27} position={tall ? [-2.7, 0, 0.02] : [0, -1.62, 0.02]} />
       </group>

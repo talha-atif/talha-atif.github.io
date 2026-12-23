@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { sound } from '../sound'
 
 /**
  * A small built-in test for the bench.
@@ -104,6 +105,7 @@ export const bit = {
   toggle(kind: 'cut' | 'frozen', i: number) {
     if (bit.running) return
     bit[kind][i] = !bit[kind][i]
+    if (kind === 'cut') (bit.cut[i] ? sound.plugOut : sound.plugIn)()
     bit.found = false
     for (let k = 0; k < N; k++) if (bit.status[k] === 'cable' || bit.status[k] === 'frozen') bit.status[k] = 'ok'
     quietFor = 6
@@ -122,6 +124,7 @@ export const bit = {
     changed()
   },
   repair() {
+    if (bit.cut.includes(true)) sound.plugIn()
     clearTimeout(step)
     bit.cut.fill(false)
     bit.frozen.fill(false)

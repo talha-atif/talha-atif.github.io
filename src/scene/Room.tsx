@@ -32,6 +32,7 @@ const DAY: Moment[] = [
 const now = {
   uFrom: { value: new THREE.Vector3(-1, 0.7, 1) },
   uSway: { value: 0 },
+  uRoom: { value: new THREE.Color() },
   uLeaves: { value: null as THREE.Texture | null },
   uStrip: { value: 0 },
   uScreens: { value: 0 },
@@ -81,7 +82,7 @@ function leaves() {
 
 export const SHELF = 5.1, WALL = -4.4
 const SUN = /* glsl */ `
-  uniform vec3 uFrom; uniform float uSway, uStrip, uScreens, uStars, uPale; uniform sampler2D uLeaves, uSky;
+  uniform vec3 uFrom, uRoom; uniform float uSway, uStrip, uScreens, uStars, uPale; uniform sampler2D uLeaves, uSky;
   varying vec3 vRoom;
   // Follow the light back from a point in the room to the window it came through.
   vec2 through(vec3 p) {
@@ -106,8 +107,11 @@ const SUN = /* glsl */ `
     return w * mix(0.3, 1.0, smoothstep(0.3, 0.86, shade));
   }
 `
-/** Lets the sun reach a surface only through the window. Shadows of the instruments stay as they are. */
-function sunlit(m: THREE.MeshStandardMaterial, extra: string, key: string) {
+/**
+ * For the wall and the wood, which fill most of the window: a simple matte material, because every pixel counts.
+ * Lets the sun reach a surface only through the window. Shadows of the instruments stay as they are.
+ */
+function sunlit(m: THREE.MeshLambertMaterial, extra: string, even: string, key: string) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, now)
     s.vertexShader = s.vertexShader
@@ -120,7 +124,7 @@ function sunlit(m: THREE.MeshStandardMaterial, extra: string, key: string) {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${SUN}`)
       .replace('#include <lights_fragment_begin>', lights)
-      .replace('#include <aomap_fragment>', extra)
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse += diffuseColor.rgb * uRoom * ${even};\n${extra}`)
   }
   m.customProgramCacheKey = () => key
   return m
@@ -157,7 +161,7 @@ const ON_WALL = /* glsl */ `
   reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.0, 0.62, 0.36) * step(below, 0.1) * exp(min(0.0, below) * 0.28) * uStrip * 0.42;
 `
 
-export const sunlitWood = (m: THREE.MeshStandardMaterial | null) => { if (m && !m.userData.sun) { m.userData.sun = true; sunlit(m, ON_WOOD, 'wood') } }
+export const sunlitWood = (m: THREE.MeshLambertMaterial | null) => { if (m && !m.userData.sun) { m.userData.sun = true; sunlit(m, ON_WOOD, '0.85', 'wood') } }
 
 /** Two real constellations, from the true positions of their stars (degrees), and some faint ones around them. */
 const DIPPER = [[206.9, 49.3], [201, 54.9], [193.5, 56], [183.9, 57], [165.9, 61.8], [165.5, 56.4], [178.5, 53.7], [183.9, 57]]
@@ -232,7 +236,7 @@ export function Room() {
     const wall = (w: number, h: number) => {
       const map = paint.clone()
       map.repeat.set(w / 9, h / 9)
-      return sunlit(new THREE.MeshStandardMaterial({ map, roughness: 0.95, envMapIntensity: 0.6 }), ON_WALL, 'wall')
+      return sunlit(new THREE.MeshLambertMaterial({ map }), ON_WALL, '0.42', 'wall')
     }
     return {
       upper: wall(170, 40), lower: wall(170, 25),
@@ -258,6 +262,7 @@ export function Room() {
     k.intensity = mix(p.sky, q.sky)
     now.uStrip.value = mix(p.strip, q.strip)
     now.uScreens.value = 0
+    now.uRoom.value.set('#aab5a2').multiplyScalar(dark ? 0.2 : 0.45)
     // The ending: evening falls, the shelf light comes on and the stars come out.
     const goalStars = getUI().joined ? THREE.MathUtils.smoothstep(view.stop, 9.3, 9.9) : 0
     view.stars = signal.reduced ? goalStars : THREE.MathUtils.damp(view.stars, goalStars, 1.9, Math.min(dt, 0.05))
@@ -299,8 +304,8 @@ export function Room() {
         shadow-camera-left={-19} shadow-camera-right={19} shadow-camera-top={12} shadow-camera-bottom={-12}
         shadow-camera-near={1} shadow-camera-far={50}
       />
-      <mesh material={made.upper} position={[6, SHELF + 20, WALL]} receiveShadow><planeGeometry args={[170, 40]} /></mesh>
-      <mesh material={made.lower} position={[6, SHELF - 12.5, WALL]} receiveShadow><planeGeometry args={[170, 25]} /></mesh>
+      <mesh renderOrder={3} material={made.upper} position={[6, SHELF + 20, WALL]} receiveShadow><planeGeometry args={[170, 40]} /></mesh>
+      <mesh renderOrder={3} material={made.lower} position={[6, SHELF - 12.5, WALL]} receiveShadow><planeGeometry args={[170, 25]} /></mesh>
       <mesh material={made.shelf} position={[6, SHELF, WALL + 0.23]} castShadow receiveShadow><boxGeometry args={[90, 0.14, 0.46]} /></mesh>
       <mesh material={made.strip} position={[6, SHELF - 0.085, WALL + 0.12]}><boxGeometry args={[90, 0.03, 0.08]} /></mesh>
     </>

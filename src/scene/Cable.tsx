@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { bit, useBit } from '../demos/bit'
 import { signal } from '../signal'
+import { sound } from '../sound'
 import { getUI, setUI, useUI } from '../ui'
 import { AT } from './layout'
 import { Case, Jack, Print, mat, C } from './parts'
@@ -131,11 +132,14 @@ function LooseEnd({ material }: { material: THREE.Material }) {
   const p = out(AT.cockpit), q = inn(AT.socket)
   const lamp = useRef<THREE.MeshStandardMaterial>(null), ring = useRef<THREE.MeshStandardMaterial>(null)
   // While it is loose and in view, the plug reaches for its socket now and then, and the socket glows.
+  const heard = useRef(false) // reaching for the email also moves the plug, but silently
   const wait = useRef(0), shown = useRef(-1)
   useFrame((_, dt) => {
     const goal = plugged || joined ? 1 : 0
     let t = k.current < 0 || signal.reduced ? goal : THREE.MathUtils.damp(k.current, goal, 9, dt)
     if (Math.abs(t - goal) < 0.002) t = goal
+    if (k.current >= 0 && k.current < 0.9 && t >= 0.9 && joined) { sound.plugIn(); sound.stars(); heard.current = true }
+    if (heard.current && k.current === 1 && t < 1) { sound.plugOut(); heard.current = false }
     k.current = t
     const calling = goal === 0 && view.stop > 9.8 && !signal.paused
     wait.current = calling ? wait.current + Math.min(dt, 0.05) : 0

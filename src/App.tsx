@@ -6,6 +6,7 @@ import { fault } from './demos/fault'
 import { GX, GY, board } from './demos/path'
 import { range } from './demos/range'
 import { openPage, progress } from './loading'
+import { sound } from './sound'
 import { startSignal } from './signal'
 import { setStrongest, setUI, setWeakest, useUI } from './ui'
 
@@ -38,6 +39,8 @@ const ICONS = {
   cube: CUBE,
   flat: CUBE + 'M3 3l18 18',
   sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
+  loud: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM15.5 9a4.2 4.2 0 010 6M18.3 6.3a8 8 0 010 11.4',
+  quiet: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
   moon: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z',
 }
 
@@ -116,7 +119,7 @@ function HeatmapControls() {
   return (
     <div className="controls" ref={box}>
       <Switch
-        legend="When a new line arrives" name="mode" value={mode} onChange={(m) => setUI({ mode: m })}
+        legend="When a new line arrives" name="mode" value={mode} onChange={(m) => { sound.click(); setUI({ mode: m }) }}
         options={[['repaint', 'Repaint everything'], ['move', 'Move the old lines']]}
       />
       <p>Drawing one update takes <Live read={readCost} /> on your machine</p>
@@ -250,7 +253,7 @@ export function App() {
   const three = able && wanted
   const [shown, setShown] = useState(false) // the bench appears once it is fully prepared
   useEffect(() => { if (!three) setShown(false) }, [three])
-  const { paused, dark, joined } = useUI()
+  const { paused, dark, joined, sound: loud } = useUI()
   // On phones the words cover the bench, so each demo also shows its screen beside its controls.
   const [narrow, setNarrow] = useState(NARROW.matches)
   useEffect(() => {
@@ -290,6 +293,7 @@ export function App() {
         <div className="tools">
           <Tool label={paused ? 'Resume motion' : 'Pause motion'} icon={paused ? 'play' : 'pause'} onClick={() => setUI({ paused: !paused })} />
           {able && <Tool label={wanted ? 'Turn 3D off' : 'Turn 3D on'} icon={wanted ? 'flat' : 'cube'} onClick={() => setWanted(!wanted)} />}
+          {three && <Tool label={loud ? 'Turn sound off' : 'Turn sound on'} icon={loud ? 'loud' : 'quiet'} onClick={() => { setUI({ sound: !loud }); if (!loud) setTimeout(sound.click, 80) }} />}
           <Tool label={dark ? 'Switch to light mode' : 'Switch to dark mode'} icon={dark ? 'sun' : 'moon'} onClick={() => setUI({ dark: !dark })} />
         </div>
       </header>

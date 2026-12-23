@@ -5,6 +5,11 @@ import * as THREE from 'three'
 import { bit } from '../demos/bit'
 import { hover, onSheet, setCursor } from './pointer'
 
+// Lights that add nothing to a pixel are skipped: the lamp by day, the sun in the shade.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll(
+  'RE_Direct( directLight,', 'if ( directLight.color.r + directLight.color.g + directLight.color.b > 0.0 ) RE_Direct( directLight,',
+)
+
 export const C = {
   top: '#b4c1a9', casing: '#7e9478', dark: '#5f755b', ink: '#2b1b2e', label: '#f1f4ea',
   cable: '#f2b705', fault: '#d6402b', steel: '#b9beb4',

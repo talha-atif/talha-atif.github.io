@@ -1,4 +1,5 @@
 import { signal } from '../signal'
+import { sound } from '../sound'
 
 /** A tiny runner. By default a one-line rule plays it; visitors can take over. */
 const W = 320, H = 260, GROUND = 208, PX = 58, S = 24
@@ -26,41 +27,49 @@ export const arcade = {
   take(human: boolean) { arcade.human = human; reset(); draw() },
   jump() {
     if (crash) { if (crash > 0.5) reset(); return }
-    if (y === 0) vy = JUMP
+    if (y === 0 && vy === 0) {
+      vy = JUMP
+      if (arcade.human) sound.jump()
+    }
   },
 
+  /** Moves on in small steps, so the game keeps its speed when the page draws fewer frames. */
   step(ms: number) {
     if (!arcade.human && (signal.paused || signal.reduced)) return
-    const dt = Math.min(0.034, ms / 1000)
-    if (crash) {
-      crash += dt
-      if (!arcade.human && crash > 1.2) reset()
-      return
-    }
-    const v = speed()
-    dist += v * dt * 0.05
-    if (y > 0 || vy > 0) {
-      y += vy * dt
-      vy -= G * dt
-      if (y <= 0) { y = 0; vy = 0 }
-    }
-    for (const b of blocks) b.x -= v * dt
-    if (blocks[0].x + blocks[0].w < -10) {
-      blocks.shift()
-      const last = blocks[blocks.length - 1]
-      blocks.push({ x: last.x + v * (0.95 + Math.random() * 0.8), w: 14 + Math.random() * 18, h: 20 + Math.random() * 20 })
-    }
-    const next = blocks.find((b) => b.x + b.w > PX)
-    if (next) {
-      // The rule: jump when the next block is about a quarter of a second away.
-      if (!arcade.human && y === 0 && next.x - (PX + S) < v * 0.13) vy = JUMP
-      if (next.x < PX + S - 4 && next.x + next.w > PX + 4 && y < next.h - 3) {
-        crash = 0.001
-        if (arcade.human) arcade.best = Math.max(arcade.best, Math.floor(dist))
-      }
-    }
+    const steps = Math.max(1, Math.ceil(ms / 17))
+    for (let i = 0; i < steps; i++) move(ms / steps / 1000)
     draw()
   },
+}
+
+function move(dt: number) {
+  if (crash) {
+    crash += dt
+    if (!arcade.human && crash > 1.2) reset()
+    return
+  }
+  const v = speed()
+  dist += v * dt * 0.05
+  if (y > 0 || vy > 0) {
+    y += vy * dt
+    vy -= G * dt
+    if (y <= 0) { y = 0; vy = 0 }
+  }
+  for (const b of blocks) b.x -= v * dt
+  if (blocks[0].x + blocks[0].w < -10) {
+    blocks.shift()
+    const last = blocks[blocks.length - 1]
+    blocks.push({ x: last.x + v * (0.95 + Math.random() * 0.8), w: 14 + Math.random() * 18, h: 20 + Math.random() * 20 })
+  }
+  const next = blocks.find((b) => b.x + b.w > PX)
+  if (next) {
+    // The rule: jump when the next block is about a quarter of a second away.
+    if (!arcade.human && y === 0 && next.x - (PX + S) < v * 0.13) vy = JUMP
+    if (next.x < PX + S - 4 && next.x + next.w > PX + 4 && y < next.h - 3) {
+      crash = 0.001
+      if (arcade.human) { arcade.best = Math.max(arcade.best, Math.floor(dist)); sound.crash() }
+    }
+  }
 }
 
 function draw() {

@@ -1,5 +1,5 @@
 /*
- * OPTIONAL: two parked racing cars at the end of the bench. Click the stand to turn it once.
+ * OPTIONAL: two parked racing cars at the end of the bench. The platform floats and turns slowly; a click gives it a push.
  *
  * To remove them: delete this file and car.bin, and the lines marked CARS in Scene.tsx and App.tsx.
  *
@@ -12,7 +12,7 @@ import * as THREE from 'three'
 import { signal } from '../signal'
 import { useUI } from '../ui'
 import { mat } from './parts'
-import { hover, onSheet } from './pointer'
+import { hover, isOverview, onSheet, view } from './pointer'
 import file from './car.bin?url'
 
 /** car.bin is a gzip file: every column of numbers stored as small differences from the row before. */
@@ -52,7 +52,14 @@ async function load() {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   g.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true))
   g.setAttribute('info', new THREE.BufferAttribute(info, 2))
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(column(corners)), 1))
+  // Two lists of triangles in one: the whole car, then a coarse one for shadows and for far away.
+  const fine = column(corners), few = head.getUint32(at, true)
+  at += 4
+  const index = new Uint16Array(corners + few)
+  index.set(fine)
+  index.set(column(few), corners)
+  g.setIndex(new THREE.BufferAttribute(index, 1))
+  g.userData = { fine: [0, corners], coarse: [corners, few] }
   return g
 }
 
@@ -187,15 +194,41 @@ function carPaint(envMap: THREE.Texture, base: string, accent: string, light: st
   return { m, letters: uniforms.uLetters.value }
 }
 
+const use = (g: THREE.BufferGeometry, which: 'fine' | 'coarse') => { const [from, count] = g.userData[which]; g.setDrawRange(from, count) }
+const detail = {
+  onBeforeRender: (_r: unknown, _s: unknown, _c: unknown, g: THREE.BufferGeometry) => use(g, isOverview() && Math.abs(view.stop - Math.round(view.stop)) < 0.2 ? 'coarse' : 'fine'),
+  onBeforeShadow: (_r: unknown, _o: unknown, _c: unknown, _sc: unknown, g: THREE.BufferGeometry) => use(g, 'coarse'),
+}
+
 const SCALE = 0.66, R = 2.08, TOP = 1.62
 const turntable = new THREE.CylinderGeometry(R, R, 0.1, 96)
 const rim = new THREE.TorusGeometry(R, 0.018, 10, 128).rotateX(Math.PI / 2)
-const foot = new THREE.CylinderGeometry(R - 0.1, R - 0.1, TOP - 0.1, 96)
+/** The platform floats above its base. BASE is how high the base is, FLOAT how high the platform hovers. */
+const BASE = TOP - 0.2, FLOAT = TOP + 0.13
+const foot = new THREE.CylinderGeometry(R - 0.1, R - 0.1, BASE, 96)
+const glowRing = new THREE.RingGeometry(R - 0.62, R - 0.42, 96).rotateX(-Math.PI / 2)
+const light = new THREE.MeshBasicMaterial({ color: '#ffe7bd' })
+const LAP = 45 // seconds for one slow turn
 const band = new THREE.CylinderGeometry(R - 0.093, R - 0.093, 0.44, 48, 1, true, -0.44, 0.88)
 const helmet = new THREE.SphereGeometry(0.105, 28, 20)
 const visor = new THREE.SphereGeometry(0.107, 24, 8, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.4, Math.PI * 0.17)
 const asphalt = new THREE.MeshStandardMaterial({ color: '#68656a', roughness: 0.92 })
-const gloss = [0, 1].map((i) => new THREE.MeshStandardMaterial({ color: i ? '#e9ecdf' : '#f1ead6', roughness: 0.25 }))
+/** Helmets, car 1 and car 2: base color, the stripe over the top, and the thin lines beside it. */
+const HELMETS = [['#f4f1e6', '#b3261f', '#101d4a'], ['#1d1a20', '#f1ead6', '#2f7d5b']]
+const gloss = HELMETS.map(([base, stripe, line]) => {
+  const W = 256, H = 128, cv = document.createElement('canvas')
+  cv.width = W; cv.height = H
+  const g = cv.getContext('2d')!
+  for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+    const side = Math.abs(Math.sin((u / W) * Math.PI * 2) * Math.sin(((v + 0.5) / H) * Math.PI)) // distance from the middle, 0 to 1
+    g.fillStyle = side < 0.24 ? stripe : side > 0.32 && side < 0.4 ? line : base
+    g.fillRect(u, v, 1, 1)
+  }
+  const map = new THREE.CanvasTexture(cv)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.anisotropy = 8
+  return new THREE.MeshPhysicalMaterial({ map, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 })
+})
 
 /** The painted box a car stands in on the grid: a line in front and two short sides. */
 const Slot = () => [[1.42, 0, 0.05, 1.16], [1.14, 0.555, 0.6, 0.05], [1.14, -0.555, 0.6, 0.05]].map(([x, z, w, d]) => (
@@ -221,15 +254,15 @@ export function Cars({ go }: { go: boolean }) {
   const { gl, camera, scene } = useThree()
   const { dark } = useUI()
   const [shape, setShape] = useState<THREE.BufferGeometry | null>(null)
-  const table = useRef<THREE.Group>(null), cars = useRef<THREE.Group>(null)
-  const turn = useRef({ to: 0, at: 0, shown: 0, settled: false })
+  const table = useRef<THREE.Group>(null), tip = useRef<THREE.Group>(null), cars = useRef<THREE.Group>(null)
+  const turn = useRef({ at: 0, push: 0, time: 0, shown: 0, settled: false, seen: true })
   const over = useMemo(() => hover(), [])
   const plaque = useMemo(words, [])
   const paints = useMemo(() => {
     const env = studio(gl)
     return [
       carPaint(env, '#111820', '#00A19B', '#E8EDF0', '44', 0.55),
-      carPaint(env, '#0B1D3A', '#D71920', '#F5F5F5', '3', 0.5),
+      carPaint(env, '#0B1D3A', '#D71920', '#F5F5F5', '88', 0.5),
     ]
   }, [])
   for (const p of paints) p.m.envMapIntensity = dark ? 0.55 : 1
@@ -254,9 +287,21 @@ export function Cars({ go }: { go: boolean }) {
 
   useFrame((_, dt) => {
     const t = turn.current, step = Math.min(dt, 0.05)
-    if (signal.reduced) t.at = t.to
-    else if (!signal.paused) t.at += Math.min(t.to - t.at, step * Math.min(0.9, 0.05 + (t.to - t.at) * 1.4, 0.15 + (t.at % (Math.PI * 2)) * 1.4))
-    table.current!.rotation.y = t.at
+    if (!signal.reduced && !signal.paused) {
+      t.push *= Math.exp(-step * 0.9)
+      t.at += step * ((Math.PI * 2) / LAP + t.push)
+      t.time += step
+    }
+    const g = table.current!, a = t.time
+    g.rotation.y = t.at
+    if (!signal.reduced) {
+      // Waves whose lengths never line up, so the drift does not repeat: a small distance, up to 0.04.
+      g.position.y = FLOAT + 0.022 * Math.sin(a * 0.83) + 0.013 * Math.sin(a * 1.37 + 1.1) + 0.008 * Math.sin(a * 2.29 + 4)
+      tip.current!.rotation.set(0.005 * Math.sin(a * 0.61 + 2) + 0.003 * Math.sin(a * 1.13), 0, 0.005 * Math.sin(a * 0.47) + 0.003 * Math.sin(a * 0.97 + 1))
+    }
+    // Their shadows only have to be drawn where the stand can be seen.
+    const seen = view.stop < 0.9 || view.stop > 8.2 || Math.abs(view.stop - 4) < 0.9
+    if (seen !== t.seen) { t.seen = seen; cars.current!.traverse((o) => { if (o.userData.casts) o.castShadow = seen }) }
     if (shape && t.shown < 1) {
       t.shown = signal.reduced ? 1 : Math.min(1, t.shown + step * 1.8)
       cars.current!.scale.setScalar(SCALE * (1 - (1 - t.shown) ** 3))
@@ -274,20 +319,20 @@ export function Cars({ go }: { go: boolean }) {
       onClick={(e: ThreeEvent<MouseEvent>) => {
         if (onSheet(e) || e.delta > 5) return
         e.stopPropagation()
-        const t = turn.current
-        if (t.to - t.at < 0.3) t.to = Math.round(t.to / (Math.PI * 2) + 1) * Math.PI * 2
+        turn.current.push = Math.min(3, turn.current.push + 1.6) // a push: it spins up and slows down again
       }}
     >
-      <mesh geometry={foot} material={mat.body} position-y={(TOP - 0.1) / 2} castShadow receiveShadow />
-      <mesh geometry={band} material={plaque} position-y={TOP - 0.42} rotation-y={-0.62} />
-      <group ref={table} position-y={TOP}>
+      <mesh geometry={foot} material={mat.body} position-y={BASE / 2} castShadow receiveShadow />
+      <mesh geometry={glowRing} material={light} position-y={BASE + 0.004} />
+      <mesh geometry={band} material={plaque} position-y={BASE - 0.3} rotation-y={-0.62} />
+      <group ref={tip}><group ref={table} position-y={FLOAT}>
         <mesh geometry={turntable} material={asphalt} position-y={-0.05} castShadow receiveShadow />
         <mesh geometry={rim} material={mat.steel} position-y={-0.02} />
         <group rotation-y={-2.08}>{[0, 1].map((i) => <group key={i} position={[i ? -0.35 * SCALE : 0.35 * SCALE, 0, i ? 0.62 : -0.62]}><Slot /></group>)}</group>
         <group ref={cars} rotation-y={-2.08} scale={0.001} visible={!!shape}>
           {shape && paints.map((p, i) => (
             <group key={i} position={[i ? 0.35 : -0.35, 0, i ? -0.94 : 0.94]}>
-              <mesh geometry={shape} material={p.m} castShadow receiveShadow />
+              <mesh {...detail} geometry={shape} material={p.m} userData={{ casts: true }} castShadow receiveShadow />
               <group position={[-0.13, 0.63, 0]} scale={[1.12, 1, 0.92]}>
                 <mesh geometry={helmet} material={gloss[i]} castShadow />
                 <mesh geometry={visor} material={mat.rubber} />
@@ -295,7 +340,7 @@ export function Cars({ go }: { go: boolean }) {
             </group>
           ))}
         </group>
-      </group>
+      </group></group>
     </group>
   )
 }
