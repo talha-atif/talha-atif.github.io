@@ -30,7 +30,7 @@ An interactive portfolio built as a 3D workbench. Seven instruments share one ca
 - **The heat map comparison is real.** One mode repaints every cell on each update. The other shifts the existing pixels and draws only the new line. The time shown on the page is measured live in the visitor's browser.
 - **The built-in test really diagnoses.** A monitor watches for missing pulses and sees only symptoms. The full test then checks each cable and each instrument separately to find the cause.
 - **No stutter on first scroll.** Shaders, textures and geometry go to the graphics card during loading, and the loading screen reports that actual progress.
-- **No model files.** The instruments, their labels and the wood grain are all generated in code.
+- **Almost everything is generated in code**, from the instruments and their labels to the wood grain, the sunlight and the sounds. The one exception is the shape of the race cars, reduced from a 58 MB model to 0.3 MB.
 
 ## Accessibility
 
@@ -81,7 +81,7 @@ The demos were written for this site and are not code from my previous employers
 
 ## Credits
 
-The race cars use the 3D model ["F1 2022 concept car"](https://sketchfab.com/3d-models/f1-2022-concept-car-47bd9f66d55141958e09b7c75edfdab4) by [The 3D Dude](https://sketchfab.com/The_3D_Dude), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was simplified and repainted for this site. The paint is an original design and is not affiliated with any racing team.
+The race cars use the 3D model ["F1 2022 concept car"](https://sketchfab.com/3d-models/f1-2022-concept-car-47bd9f66d55141958e09b7c75edfdab4) by [The 3D Dude](https://sketchfab.com/The_3D_Dude), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was simplified and repainted for this site. This site is not affiliated with any racing team.
 
 ## Contact
 
