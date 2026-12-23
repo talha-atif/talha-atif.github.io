@@ -250,7 +250,7 @@ export function App() {
   const three = able && wanted
   const [shown, setShown] = useState(false) // the bench appears once it is fully prepared
   useEffect(() => { if (!three) setShown(false) }, [three])
-  const { paused, dark } = useUI()
+  const { paused, dark, joined } = useUI()
   // On phones the words cover the bench, so each demo also shows its screen beside its controls.
   const [narrow, setNarrow] = useState(NARROW.matches)
   useEffect(() => {
@@ -482,12 +482,13 @@ export function App() {
 
         <section id="contact" className="panel contact" data-stop="10">
           <div className="copy">
-            <h2>One cable is still loose</h2>
+            <h2>{joined && three ? 'Everything is connected' : 'One cable is still loose'}</h2>
             <p>
               I’m doing my M.Sc. in Computer Science at RPTU Kaiserslautern and looking for a working
               student job or an internship in C++ and systems.
             </p>
             <a className="email" href="mailto:talhaatif88@gmail.com" {...plug}>talhaatif88@gmail.com</a>
+            {three && <button type="button" className="quiet join" onClick={() => setUI({ joined: !joined })}>{joined ? 'Unplug the cable' : 'Plug in the last cable'}</button>}
             <dl>
               <dt>M.Sc. Computer Science, RPTU Kaiserslautern</dt>
               <dd>April 2026 to March 2028 (expected)</dd>

@@ -4,6 +4,9 @@
   --ground: #c9d3c0;
   --bench: #b4c1a9; /* 3D: the table */
   --body: #2b1b2e; /* 3D: the dark enclosures */
+  --wall: #d6dccd; /* 3D: the wall above the shelf */
+  --wall-low: #b3c1a9;
+  --shelf: #a98a63;
   --sheet: #e3ead6;
   --text: #2b1b2e;
   --key: #9fb296;
@@ -20,6 +23,9 @@
   color-scheme: dark;
   --ground: #46544a;
   --bench: #8a6748;
+  --wall: #5d655f;
+  --wall-low: #59655c;
+  --shelf: #7a5a3e;
   --body: #2b1b2e;
   --sheet: #38443b;
   --text: #eef2e4;
@@ -153,3 +159,4 @@ dd { margin-bottom: 0.75rem; }
   * { transition-duration: 0.01ms !important; animation: none !important; }
 }
 .credit { margin-top: 1.1rem; font-size: 0.8rem; } /* CARS */
+.join { display: block; margin-top: 1.4rem; cursor: pointer; }

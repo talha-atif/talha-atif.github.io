@@ -3,10 +3,10 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { bit, useBit } from '../demos/bit'
 import { signal } from '../signal'
-import { useUI } from '../ui'
+import { getUI, setUI, useUI } from '../ui'
 import { AT } from './layout'
 import { Case, Jack, Print, mat, C } from './parts'
-import { goTo, hover, onSheet } from './pointer'
+import { goTo, hover, onSheet, view } from './pointer'
 
 type V = [number, number, number]
 type Unit = (typeof AT)[keyof typeof AT]
@@ -111,20 +111,41 @@ function Run({ a, b, into }: { a: Unit; b: Unit; into: number }) {
   )
 }
 
-/** The last cable is loose until someone reaches for the email link. */
+/** At the end of the bench a click plugs the last cable in or out. From anywhere else it travels there first. */
+const join = {
+  ...hover(),
+  onClick: (e: ThreeEvent<MouseEvent>) => {
+    if (onSheet(e) || e.delta > 5) return
+    if (Math.round(view.stop) !== 10) { toContact.onClick(e); return }
+    e.stopPropagation()
+    setUI({ joined: !getUI().joined })
+  },
+}
+
+/** The last cable is loose until someone plugs it in or reaches for the email link. */
 function LooseEnd({ material }: { material: THREE.Material }) {
-  const { plugged } = useUI()
+  const { plugged, joined } = useUI()
   const plug = useRef<THREE.Group>(null)
   const mesh = useRef<THREE.Mesh>(null)
   const k = useRef(-1)
   const p = out(AT.cockpit), q = inn(AT.socket)
-  const lamp = useRef<THREE.MeshStandardMaterial>(null)
+  const lamp = useRef<THREE.MeshStandardMaterial>(null), ring = useRef<THREE.MeshStandardMaterial>(null)
+  // While it is loose and in view, the plug reaches for its socket now and then, and the socket glows.
+  const wait = useRef(0), shown = useRef(-1)
   useFrame((_, dt) => {
-    const goal = plugged ? 1 : 0
-    if (k.current === goal) return
+    const goal = plugged || joined ? 1 : 0
     let t = k.current < 0 || signal.reduced ? goal : THREE.MathUtils.damp(k.current, goal, 9, dt)
     if (Math.abs(t - goal) < 0.002) t = goal
     k.current = t
+    const calling = goal === 0 && view.stop > 9.8 && !signal.paused
+    wait.current = calling ? wait.current + Math.min(dt, 0.05) : 0
+    const beat = Math.max(0, wait.current - 1.5) % 4.5 // a first time soon after arriving, then every 4.5 seconds
+    const reach = calling && wait.current > 1.5 && beat < 1.5 ? Math.sin((beat / 1.5) * Math.PI) ** 2 : 0
+    ring.current!.emissiveIntensity = calling ? (signal.reduced ? 0.7 : reach * 1.3) : 0
+    lamp.current!.emissiveIntensity = t > 0.9 ? 0.9 : signal.reduced ? 0 : reach * 0.45
+    if (!signal.reduced) t += reach * 0.13 * (1 - t)
+    if (shown.current === t) return // nothing moved
+    shown.current = t
     const lift = Math.sin(t * Math.PI) * 0.35
     const pos = new THREE.Vector3(q[0] - 0.75 * (1 - t), 0.12 + (Y - 0.12) * t + lift, q[2] + 1.35 * (1 - t))
     const yaw = (1 - t) * -0.75
@@ -139,20 +160,24 @@ function LooseEnd({ material }: { material: THREE.Material }) {
     ], false, 'centripetal')
     mesh.current!.geometry.dispose()
     mesh.current!.geometry = new THREE.TubeGeometry(curve, 80, 0.07, 14)
-    lamp.current!.emissiveIntensity = t > 0.9 ? 0.9 : 0
   })
   const { w, h, d, x } = AT.socket
   return (
     <>
       <mesh ref={mesh} material={material} castShadow frustumCulled={false} />
       <Jack position={p} />
-      <group ref={plug}>
+      <group ref={plug} {...join}>
+        <mesh visible={false} userData={{ clickOnly: true }} position-z={0.35}><sphereGeometry args={[0.5, 10, 8]} /></mesh>
         <mesh rotation-x={Math.PI / 2} position-z={0.18} material={mat.rubber} castShadow><cylinderGeometry args={[0.1, 0.13, 0.34, 24]} /></mesh>
         <mesh rotation-x={Math.PI / 2} position-z={-0.06} material={mat.steel} castShadow><cylinderGeometry args={[0.06, 0.06, 0.2, 20]} /></mesh>
       </group>
-      <Case w={w} h={h} d={d} position-x={x} {...toContact}>
+      <Case w={w} h={h} d={d} position-x={x} {...join}>
         <Print text="You" position={[0, 0.25, 0.012]} size={0.34} />
         <mesh position={[-w / 2 + 0.34, Y - 0.1 - h / 2, 0.02]} rotation-x={Math.PI / 2} material={mat.steel}><cylinderGeometry args={[0.15, 0.15, 0.06, 6]} /></mesh>
+        <mesh position={[-w / 2 + 0.34, Y - 0.1 - h / 2, 0.03]}>
+          <torusGeometry args={[0.185, 0.022, 12, 40]} />
+          <meshStandardMaterial ref={ring} color="#7e9478" emissive={C.cable} emissiveIntensity={0} roughness={0.4} />
+        </mesh>
         <mesh position={[-w / 2 + 0.34, Y - 0.1 - h / 2, 0.055]} material={mat.rubber}><circleGeometry args={[0.075, 24]} /></mesh>
         <mesh position={[w / 2 - 0.4, Y - 0.1 - h / 2, 0.02]}>
           <sphereGeometry args={[0.1, 24, 16]} />

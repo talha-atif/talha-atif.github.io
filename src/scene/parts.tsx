@@ -114,6 +114,8 @@ export function Screen({ w, h, texture, unit, ...rest }: ThreeElements['group'] 
 
 const SWEEP = 4.6 // radians between a knob's two ends
 let turning = false
+/** Call with true while something is being dragged, and with false after. */
+export const holdPage = (on: boolean) => { turning = on }
 // While a knob is being turned, a finger must not scroll the page.
 window.addEventListener('touchmove', (e) => { if (turning) e.preventDefault() }, { passive: false })
 

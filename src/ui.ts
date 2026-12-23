@@ -4,9 +4,10 @@ import { board, type Algo } from './demos/path'
 import { heatmap, type Mode } from './heatmap'
 import { signal } from './signal'
 
+/** plugged: the email link is being touched. joined: the last cable was plugged in on purpose, and stays. */
 /** The few pieces of state shared by the page and the 3D scene (both can flip the switch). */
-type UI = { mode: Mode; low: number; high: number; plugged: boolean; paused: boolean; algo: Algo; playing: boolean; dark: boolean }
-let state: UI = { mode: heatmap.mode, low: heatmap.low, high: heatmap.high, plugged: false, paused: false, algo: board.algo, playing: false, dark: document.documentElement.dataset.look === 'dark' }
+type UI = { mode: Mode; low: number; high: number; plugged: boolean; joined: boolean; paused: boolean; algo: Algo; playing: boolean; dark: boolean }
+let state: UI = { mode: heatmap.mode, low: heatmap.low, high: heatmap.high, plugged: false, joined: false, paused: false, algo: board.algo, playing: false, dark: document.documentElement.dataset.look === 'dark' }
 const subs = new Set<() => void>()
 
 export function setUI(next: Partial<UI>) {

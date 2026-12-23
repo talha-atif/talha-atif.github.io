@@ -1,7 +1,11 @@
 import type { ThreeEvent } from '@react-three/fiber'
 
 /** Which section the camera is at. Kept up to date by CameraRig. */
-export const view = { stop: 0 }
+export const view = {
+  stop: 0,
+  /** The ending, from 0 to 1: the last cable is in, the room goes dark and the stars come out. */
+  stars: 0,
+}
 const OVERVIEWS = [0, 4] // sections that show the whole bench
 export const isOverview = () => OVERVIEWS.includes(Math.round(view.stop))
 

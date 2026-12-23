@@ -39,7 +39,7 @@ const TALL: Pose[] = [
   at(AT.path, 1, -0.5, 7, 10.5, -0.2),
   at(AT.arcade, 1.8, 2, 2, 14, -0.2),
   at(AT.cockpit, 1.5, -1.5, 1.4, 18, -0.2),
-  { p: [AT.socket.x - 2, 4, 15], t: [AT.socket.x - 1, 0.8, 0.4], s: -0.2 },
+  { p: [AT.socket.x - 2, 4, 16.4], t: [AT.socket.x - 1, 1.75, 0.4], s: -0.2 },
 ]
 
 /** Scroll position as a number: 0 is the first section, 1 the second, and so on. */
@@ -101,7 +101,9 @@ export function CameraRig() {
     const a = poses[i], b = poses[i + 1]
     const mix = (k: 'p' | 't', c: number) => THREE.MathUtils.lerp(a[k][c], b[k][c], f)
 
-    look.current.set(mix('t', 0), mix('t', 1), mix('t', 2))
+    // For the ending the camera steps back and looks up, to show the wall.
+    const up = view.stars
+    look.current.set(mix('t', 0) + up * (tall ? -0.3 : -0.1), mix('t', 1) + up * (tall ? 2.5 : 2.95), mix('t', 2))
     // Step back on narrow windows so the instruments still fit.
     // Beside a sheet, use the space to the right of it (sheet: 31rem plus the margin).
     const sheet = tall ? 0 : Math.min(0.7, (496 + Math.min(72, Math.max(20, size.width * 0.045))) / size.width)
@@ -110,7 +112,7 @@ export function CameraRig() {
     const back = THREE.MathUtils.lerp(open, Math.max(1, 1.03 / (aspect * (1 - sheet))), beside)
     const slide = tall ? 0 : (sheet / 2) * beside
     cam.position.set(
-      mix('p', 0) + (n.x - 0.5) * 0.7, mix('p', 1) - (n.y - 0.5) * 0.35, mix('p', 2),
+      mix('p', 0) + (n.x - 0.5) * 0.7, mix('p', 1) - (n.y - 0.5) * 0.35, mix('p', 2) + up * (tall ? 9 : 6.5),
     ).sub(look.current).multiplyScalar(back).add(look.current)
     // On phones the opening text can be any length, so the bench starts right below it.
     const from = tall && i === 0 ? words.current - 0.14 : a.s

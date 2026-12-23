@@ -7,6 +7,10 @@ import { CameraRig } from './CameraRig'
 import { Arcade, Cockpit, CyberRange, FaultFinder, HeatMapUnit, InputStick, PathBoard } from './instruments'
 import { cssColor, setMaterials } from './parts'
 import { Cars } from './Cars' // CARS
+import { Room, sunlitWood } from './Room'
+import { Hobbies } from './Hobbies'
+import { Wall } from './Wall'
+import { view } from './pointer'
 import { woodTexture } from './wood'
 import { progress } from '../loading'
 import { useUI } from '../ui'
@@ -93,13 +97,14 @@ function Lamp({ on }: { on: boolean }) {
   const dir = useMemo(() => new THREE.Vector3(), [])
   useFrame(({ camera }) => {
     const l = lamp.current!
-    if (!on) { l.intensity = 0; return }
+    const level = on ? 1 : view.stars * 0.6
+    if (!level) { l.intensity = 0; return }
     camera.getWorldDirection(dir)
     const far = Math.min(30, camera.position.z / Math.max(0.2, -dir.z)) // distance to the instruments
     l.target.position.copy(camera.position).addScaledVector(dir, far)
     l.target.updateMatrixWorld()
     l.position.copy(l.target.position).add(dir.set(-0.25, 0.8, 0.65).multiplyScalar(far * 0.8))
-    l.intensity = far * far * 0.95
+    l.intensity = far * far * 0.95 * level
   })
   return <spotLight ref={lamp} color="#fff9ef" angle={0.62} penumbra={1} decay={2} />
 }
@@ -108,11 +113,11 @@ const LENGTH = 90, THICK = 0.6, DEPTH = 8.4
 function Bench({ color }: { color: string }) {
   const [top, edge] = useMemo(() => [woodTexture(LENGTH, DEPTH), woodTexture(LENGTH, THICK)], [])
   return (
-    <mesh position={[3, -THICK / 2, -0.2]} receiveShadow>
+    <mesh position={[3, -THICK / 2, -0.2]} castShadow receiveShadow>
       <boxGeometry args={[LENGTH, THICK, DEPTH]} />
       {/* Box sides in order: right, left, top, bottom, front, back. */}
       {[edge, edge, top, edge, edge, edge].map((map, i) => (
-        <meshStandardMaterial key={i} attach={`material-${i}`} color={color} map={map} roughness={0.8} />
+        <meshStandardMaterial key={i} ref={sunlitWood} attach={`material-${i}`} color={color} map={map} roughness={0.8} />
       ))}
     </mesh>
   )
@@ -147,13 +152,9 @@ export default function Scene({ onReady }: { onReady: () => void }) {
       {warm && <PerformanceMonitor onDecline={() => setDpr((d) => (d > 1 ? 1 : 0.75))} />}
       <CameraRig />
       <Lamp on={dark} />
-      <hemisphereLight args={dark ? ['#ffffff', '#6a626c', 0.62] : ['#ffffff', '#93a08a', 1.15]} />
-      <directionalLight
-        position={[-7, 12, 9]} intensity={dark ? 1 : 2.3} color="#fffaf2" castShadow
-        shadow-mapSize={[3072, 1536]} shadow-bias={-0.0004} shadow-normalBias={0.03}
-        shadow-camera-left={-14} shadow-camera-right={26} shadow-camera-top={9} shadow-camera-bottom={-9}
-        shadow-camera-near={1} shadow-camera-far={34}
-      />
+      <Room />
+      <Wall />
+      <Hobbies />
       <Environment resolution={128} frames={1} environmentIntensity={dark ? 0.2 : 0.45}>
         <color attach="background" args={['#aab5a2']} />
         <Lightformer intensity={3} position={[-6, 6, 6]} scale={[7, 5, 1]} target={[0, 0, 0]} />
